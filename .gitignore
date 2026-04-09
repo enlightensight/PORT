@@ -14,3 +14,6 @@ mosquitto/data/
 mosquitto/log/
 .DS_Store
 Thumbs.db
+Refference projects/
+agent/PortAgent/bin/
+agent/PortAgent/obj/
