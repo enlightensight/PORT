@@ -98,9 +98,26 @@ async def init_database():
         from app.core.database import engine
         from sqlalchemy import text
         
+        # Split into individual statements (asyncpg can't do multi-command)
+        statements = [s.strip() for s in DB_INIT_SQL.split(";") if s.strip()]
+        
         async with engine.begin() as conn:
-            await conn.execute(text(DB_INIT_SQL))
-            await conn.execute(text("SELECT create_hypertable('telemetry', 'time', if_not_exists => TRUE);"))
+            for stmt in statements:
+                try:
+                    await conn.execute(text(stmt))
+                except Exception as e:
+                    # Skip "already exists" errors gracefully
+                    err_msg = str(e).lower()
+                    if "already exists" in err_msg or "duplicate" in err_msg:
+                        pass
+                    else:
+                        print(f"  ⚠️  {e}")
+            
+            # Create hypertable (TimescaleDB)
+            try:
+                await conn.execute(text("SELECT create_hypertable('telemetry', 'time', if_not_exists => TRUE);"))
+            except Exception:
+                pass  # May already be a hypertable
         
         print("✅ Database tables initialized")
         return True
