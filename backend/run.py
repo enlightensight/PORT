@@ -10,7 +10,11 @@ async def init_database():
         from sqlalchemy import text
         from pathlib import Path
         
+        # Check both locations: local dev (project root) and Railway (backend root)
         init_dir = Path(__file__).parent.parent / "database" / "init"
+        if not init_dir.exists():
+            init_dir = Path(__file__).parent / "database" / "init"
+        
         if not init_dir.exists():
             print("⚠️  Database init scripts not found, skipping...")
             return
