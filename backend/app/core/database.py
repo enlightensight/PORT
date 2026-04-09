@@ -3,12 +3,16 @@ from sqlalchemy.orm import DeclarativeBase
 
 from app.config import settings
 
-# Ensure we're using asyncpg driver for async SQLAlchemy
-database_url = settings.database_url
-if database_url.startswith("postgresql://"):
-    database_url = database_url.replace("postgresql://", "postgresql+asyncpg://", 1)
-elif database_url.startswith("postgres://"):
-    database_url = database_url.replace("postgres://", "postgresql+asyncpg://", 1)
+# --- CRITICAL FIX FOR RAILWAY ---
+# Railway provides a sync URL (postgres://). We must convert it to async (postgresql+asyncpg://).
+raw_url = settings.database_url
+if raw_url.startswith("postgres://"):
+    database_url = raw_url.replace("postgres://", "postgresql+asyncpg://", 1)
+elif raw_url.startswith("postgresql://"):
+    database_url = raw_url.replace("postgresql://", "postgresql+asyncpg://", 1)
+else:
+    database_url = raw_url
+# --------------------------------
 
 engine = create_async_engine(database_url, echo=False, pool_size=10, max_overflow=20)
 async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
