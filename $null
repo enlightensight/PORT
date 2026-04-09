@@ -1,0 +1,4 @@
+The filename, directory name, or volume label syntax is incorrect.
+Error occurred while processing: D:\projects\tracking\database\init\*.sql.
+A subdirectory or file D:\projects\tracking\backend\database\init\ already exists.
+Error occurred while processing: D:\projects\tracking\backend\database\init\.
