@@ -93,12 +93,9 @@ CREATE INDEX IF NOT EXISTS idx_zone_events_vehicle ON zone_events (vehicle_id, t
 
 # Fallback SQL for when PostGIS is not available
 DB_INIT_SQL_NO_POSTGIS = """
--- Extensions
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-
--- Vehicles table
+-- Vehicles table (using gen_random_uuid - built into PG 13+)
 CREATE TABLE IF NOT EXISTS vehicles (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     vehicle_id VARCHAR(20) UNIQUE NOT NULL,
     vehicle_type VARCHAR(10) NOT NULL CHECK (vehicle_type IN ('ITV', 'RTG')),
     driver_name VARCHAR(100),
@@ -108,7 +105,7 @@ CREATE TABLE IF NOT EXISTS vehicles (
 
 -- Port zones (without PostGIS geometry - use JSON)
 CREATE TABLE IF NOT EXISTS zones (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     zone_id VARCHAR(30) UNIQUE NOT NULL,
     zone_name VARCHAR(100) NOT NULL,
     zone_type VARCHAR(30) NOT NULL CHECK (zone_type IN ('berth', 'yard', 'parking', 'gate', 'road', 'fuel')),
@@ -134,7 +131,7 @@ CREATE INDEX IF NOT EXISTS idx_telemetry_vehicle ON telemetry (vehicle_id, time 
 
 -- TOS Jobs
 CREATE TABLE IF NOT EXISTS jobs (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     job_id VARCHAR(30) UNIQUE NOT NULL,
     vehicle_id VARCHAR(20) NOT NULL,
     container_id VARCHAR(20),
@@ -151,7 +148,7 @@ CREATE INDEX IF NOT EXISTS idx_jobs_vehicle ON jobs (vehicle_id, status);
 
 -- Alerts
 CREATE TABLE IF NOT EXISTS alerts (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     vehicle_id VARCHAR(20) NOT NULL,
     alert_type VARCHAR(30) NOT NULL CHECK (alert_type IN ('deviation', 'idle_with_job', 'offline')),
     severity VARCHAR(10) DEFAULT 'high' CHECK (severity IN ('low', 'medium', 'high', 'critical')),
@@ -181,10 +178,7 @@ async def init_database():
         from app.core.database import engine
         from sqlalchemy import text
         
-        # Split into individual statements
-        statements = [s.strip() for s in DB_INIT_SQL.split(";") if s.strip()]
-        
-        # Test PostGIS availability
+        # Check if PostGIS is available
         has_postgis = False
         try:
             async with engine.connect() as conn:
@@ -194,10 +188,15 @@ async def init_database():
             pass
         
         if not has_postgis:
-            print("  ⚠️  PostGIS not available, using fallback schema")
-            statements = [s.strip() for s in DB_INIT_SQL_NO_POSTGIS.split(";") if s.strip()]
+            print("  ⚠️  PostGIS not available, using fallback schema (JSONB geometry)")
+            sql = DB_INIT_SQL_NO_POSTGIS
+        else:
+            sql = DB_INIT_SQL
         
-        # Execute each statement in its own transaction
+        # Split into individual statements
+        statements = [s.strip() for s in sql.split(";") if s.strip()]
+        
+        # Execute each statement in its OWN transaction
         for stmt in statements:
             try:
                 async with engine.begin() as conn:
@@ -207,14 +206,14 @@ async def init_database():
                 if "already exists" in err_msg or "duplicate" in err_msg:
                     pass
                 else:
-                    print(f"  ⚠️  {e}")
+                    print(f"  ⚠️  {str(e)[:200]}")
         
         # Create hypertable (TimescaleDB)
         try:
             async with engine.begin() as conn:
                 await conn.execute(text("SELECT create_hypertable('telemetry', 'time', if_not_exists => TRUE);"))
         except Exception:
-            pass  # May already be a hypertable or not TimescaleDB
+            pass
         
         print("✅ Database tables initialized")
         return True
