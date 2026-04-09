@@ -3,96 +3,8 @@ import asyncio
 import sys
 import uvicorn
 
-# Embedded database initialization for Railway
-DB_INIT_SQL = """
--- Extensions
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS postgis;
-
--- Vehicles table
-CREATE TABLE IF NOT EXISTS vehicles (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    vehicle_id VARCHAR(20) UNIQUE NOT NULL,
-    vehicle_type VARCHAR(10) NOT NULL CHECK (vehicle_type IN ('ITV', 'RTG')),
-    driver_name VARCHAR(100),
-    status VARCHAR(20) DEFAULT 'offline' CHECK (status IN ('moving', 'idle', 'offline', 'alert')),
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- Port zones
-CREATE TABLE IF NOT EXISTS zones (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    zone_id VARCHAR(30) UNIQUE NOT NULL,
-    zone_name VARCHAR(100) NOT NULL,
-    zone_type VARCHAR(30) NOT NULL CHECK (zone_type IN ('berth', 'yard', 'parking', 'gate', 'road', 'fuel')),
-    geometry GEOMETRY(Polygon, 4326) NOT NULL,
-    color VARCHAR(7) DEFAULT '#3388ff',
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_zones_geometry ON zones USING GIST(geometry);
-
--- Telemetry
-CREATE TABLE IF NOT EXISTS telemetry (
-    time TIMESTAMPTZ NOT NULL,
-    vehicle_id VARCHAR(20) NOT NULL,
-    latitude DOUBLE PRECISION NOT NULL,
-    longitude DOUBLE PRECISION NOT NULL,
-    heading REAL,
-    speed REAL DEFAULT 0,
-    accuracy REAL,
-    zone_id VARCHAR(30),
-    point GEOMETRY(Point, 4326)
-);
-
-CREATE INDEX IF NOT EXISTS idx_telemetry_vehicle ON telemetry (vehicle_id, time DESC);
-CREATE INDEX IF NOT EXISTS idx_telemetry_point ON telemetry USING GIST(point);
-
--- TOS Jobs
-CREATE TABLE IF NOT EXISTS jobs (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    job_id VARCHAR(30) UNIQUE NOT NULL,
-    vehicle_id VARCHAR(20) NOT NULL,
-    container_id VARCHAR(20),
-    pickup_zone VARCHAR(30) NOT NULL,
-    drop_zone VARCHAR(30) NOT NULL,
-    status VARCHAR(20) DEFAULT 'assigned' CHECK (status IN ('assigned', 'in_progress', 'completed', 'cancelled')),
-    assigned_at TIMESTAMPTZ DEFAULT NOW(),
-    started_at TIMESTAMPTZ,
-    completed_at TIMESTAMPTZ,
-    priority INTEGER DEFAULT 1
-);
-
-CREATE INDEX IF NOT EXISTS idx_jobs_vehicle ON jobs (vehicle_id, status);
-
--- Alerts
-CREATE TABLE IF NOT EXISTS alerts (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    vehicle_id VARCHAR(20) NOT NULL,
-    alert_type VARCHAR(30) NOT NULL CHECK (alert_type IN ('deviation', 'idle_with_job', 'offline')),
-    severity VARCHAR(10) DEFAULT 'high' CHECK (severity IN ('low', 'medium', 'high', 'critical')),
-    message TEXT NOT NULL,
-    acknowledged BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    acknowledged_at TIMESTAMPTZ
-);
-
-CREATE INDEX IF NOT EXISTS idx_alerts_vehicle ON alerts (vehicle_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_alerts_active ON alerts (acknowledged, created_at DESC);
-
--- Zone events
-CREATE TABLE IF NOT EXISTS zone_events (
-    time TIMESTAMPTZ NOT NULL,
-    vehicle_id VARCHAR(20) NOT NULL,
-    zone_id VARCHAR(30) NOT NULL,
-    event_type VARCHAR(10) NOT NULL CHECK (event_type IN ('enter', 'exit'))
-);
-
-CREATE INDEX IF NOT EXISTS idx_zone_events_vehicle ON zone_events (vehicle_id, time DESC);
-"""
-
-# Fallback SQL for when PostGIS is not available
-DB_INIT_SQL_NO_POSTGIS = """
+# Railway-compatible database schema (no PostGIS/uuid-ossp dependencies)
+DB_SCHEMA = """
 -- Vehicles table (using gen_random_uuid - built into PG 13+)
 CREATE TABLE IF NOT EXISTS vehicles (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -103,7 +15,7 @@ CREATE TABLE IF NOT EXISTS vehicles (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Port zones (without PostGIS geometry - use JSON)
+-- Port zones (JSONB geometry instead of PostGIS GEOMETRY)
 CREATE TABLE IF NOT EXISTS zones (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     zone_id VARCHAR(30) UNIQUE NOT NULL,
@@ -115,7 +27,7 @@ CREATE TABLE IF NOT EXISTS zones (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Telemetry (without PostGIS geometry)
+-- Telemetry (no PostGIS point column)
 CREATE TABLE IF NOT EXISTS telemetry (
     time TIMESTAMPTZ NOT NULL,
     vehicle_id VARCHAR(20) NOT NULL,
@@ -178,23 +90,8 @@ async def init_database():
         from app.core.database import engine
         from sqlalchemy import text
         
-        # Check if PostGIS is available
-        has_postgis = False
-        try:
-            async with engine.connect() as conn:
-                result = await conn.execute(text("SELECT 1 FROM pg_extension WHERE extname='postgis'"))
-                has_postgis = result.fetchone() is not None
-        except Exception:
-            pass
-        
-        if not has_postgis:
-            print("  ⚠️  PostGIS not available, using fallback schema (JSONB geometry)")
-            sql = DB_INIT_SQL_NO_POSTGIS
-        else:
-            sql = DB_INIT_SQL
-        
         # Split into individual statements
-        statements = [s.strip() for s in sql.split(";") if s.strip()]
+        statements = [s.strip() for s in DB_SCHEMA.split(";") if s.strip()]
         
         # Execute each statement in its OWN transaction
         for stmt in statements:
@@ -207,13 +104,6 @@ async def init_database():
                     pass
                 else:
                     print(f"  ⚠️  {str(e)[:200]}")
-        
-        # Create hypertable (TimescaleDB)
-        try:
-            async with engine.begin() as conn:
-                await conn.execute(text("SELECT create_hypertable('telemetry', 'time', if_not_exists => TRUE);"))
-        except Exception:
-            pass
         
         print("✅ Database tables initialized")
         return True
