@@ -58,14 +58,44 @@
 #        psql <connection-string> -f database/init/001_create_tables.sql
 #        psql <connection-string> -f database/init/002_create_indexes.sql
 #
-# 9. Set Up MQTT Broker (Free Options)
-#    Option A: HiveMQ Cloud - https://www.hivemq.com/mqtt-cloud/
-#      - Create free account
-#      - Create cluster
-#      - Get broker URL and credentials
-#    Option B: EMQX Cloud - https://www.emqx.com/en/cloud
-#      - Create free serverless account
-#      - Get deployment URL and credentials
+# 9. Set Up HiveMQ Cloud MQTT Broker
+#
+#    The project is configured to use HiveMQ Cloud's free tier:
+#
+#    Step 1: Create Account
+#      - Go to https://www.hivemq.com/mqtt-cloud/
+#      - Sign up for a free account
+#
+#    Step 2: Create Cluster
+#      - In HiveMQ Cloud dashboard, click "Create Cluster"
+#      - Choose "Serverless" plan (free)
+#      - Select region (e.g., EU Frankfurt)
+#      - Cluster will be ready in ~2 minutes
+#
+#    Step 3: Get Connection Details
+#      - Go to your cluster page
+#      - Copy the "URL" (e.g., 2914c0be9c734613b0daf92f36937109.s1.eu.hivemq.cloud)
+#      - Note the "Port (TLS)" value: 8883
+#
+#    Step 4: Create Access Credentials
+#      - In cluster dashboard, go to "Access Management"
+#      - Click "Create Credentials"
+#      - Save the username and password (you won't see the password again!)
+#
+#    Step 5: Configure Railway Environment Variables
+#      - In Railway backend service settings, add:
+#          MQTT_HOST = 2914c0be9c734613b0daf92f36937109.s1.eu.hivemq.cloud
+#          MQTT_PORT = 8883
+#          MQTT_USERNAME = your_hivemq_username
+#          MQTT_PASSWORD = your_hivemq_password
+#          MQTT_USE_TLS = true
+#
+#      - In Railway simulator service settings, add the same variables:
+#          MQTT_HOST = (same as backend)
+#          MQTT_PORT = 8883
+#          MQTT_USERNAME = (same as backend)
+#          MQTT_PASSWORD = (same as backend)
+#          MQTT_USE_TLS = true
 #
 # ENVIRONMENT VARIABLES:
 #

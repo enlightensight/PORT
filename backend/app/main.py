@@ -23,23 +23,38 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     # Startup
     logger.info("Starting Port Tracking Backend...")
-    await init_redis()
-    await load_zones()
-    await load_active_jobs()
-
-    # Start background tasks
+    
+    # Initialize Redis (retry on failure)
+    try:
+        await init_redis()
+        logger.info("Redis connected")
+    except Exception as e:
+        logger.warning(f"Redis connection failed: {e}. Some features may be limited.")
+    
+    # Load zones and jobs from database
+    try:
+        await load_zones()
+        await load_active_jobs()
+        logger.info("Zones and jobs loaded")
+    except Exception as e:
+        logger.warning(f"Failed to load zones/jobs: {e}. Will retry later.")
+    
+    # Start background tasks (they handle their own reconnection)
     mqtt_task = asyncio.create_task(start_mqtt_consumer())
     alert_task = asyncio.create_task(start_alert_engine())
     kpi_task = asyncio.create_task(_kpi_broadcast_loop())
-
+    
     logger.info("Backend ready")
     yield
-
+    
     # Shutdown
     mqtt_task.cancel()
     alert_task.cancel()
     kpi_task.cancel()
-    await close_redis()
+    try:
+        await close_redis()
+    except:
+        pass
     logger.info("Backend stopped")
 
 

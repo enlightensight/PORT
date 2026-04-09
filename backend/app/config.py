@@ -7,6 +7,9 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     mqtt_host: str = "localhost"
     mqtt_port: int = 1883
+    mqtt_username: str | None = None
+    mqtt_password: str | None = None
+    mqtt_use_tls: bool = False
     tos_csv_connector_key: str = "csv_upload"
     tos_api_connector_key: str = "tos_api"
     tos_api_base_url: str | None = None

@@ -14,12 +14,28 @@ async def start_mqtt_consumer():
     """Subscribe to MQTT telemetry topic and process messages."""
     while True:
         try:
-            async with aiomqtt.Client(
-                hostname=settings.mqtt_host,
-                port=settings.mqtt_port,
-            ) as client:
+            # Build TLS configuration if enabled
+            client_kwargs = {
+                "hostname": settings.mqtt_host,
+                "port": settings.mqtt_port,
+            }
+            
+            # Add authentication if credentials are provided
+            if settings.mqtt_username and settings.mqtt_password:
+                client_kwargs["username"] = settings.mqtt_username
+                client_kwargs["password"] = settings.mqtt_password
+            
+            # Add TLS configuration if enabled
+            if settings.mqtt_use_tls:
+                import ssl
+                tls_context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+                tls_context.check_hostname = False
+                tls_context.verify_mode = ssl.CERT_NONE
+                client_kwargs["tls_context"] = tls_context
+            
+            async with aiomqtt.Client(**client_kwargs) as client:
                 await client.subscribe("port/jnpt/+/+/telemetry")
-                logger.info("MQTT consumer connected and subscribed")
+                logger.info(f"MQTT consumer connected to {settings.mqtt_host}:{settings.mqtt_port} (TLS: {settings.mqtt_use_tls})")
                 async for message in client.messages:
                     logger.info(f"Received MQTT message on topic: {message.topic}")
                     try:

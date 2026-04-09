@@ -16,6 +16,7 @@ import logging
 import os
 import random
 import signal
+import ssl
 import sys
 import time
 
@@ -35,6 +36,9 @@ logger = logging.getLogger("simulator")
 
 MQTT_HOST = os.environ.get("MQTT_HOST", "localhost")
 MQTT_PORT = int(os.environ.get("MQTT_PORT", "1883"))
+MQTT_USERNAME = os.environ.get("MQTT_USERNAME", None)
+MQTT_PASSWORD = os.environ.get("MQTT_PASSWORD", None)
+MQTT_USE_TLS = os.environ.get("MQTT_USE_TLS", "false").lower() == "true"
 PUBLISH_INTERVAL = 2.0
 STARTUP_DELAY = 1.0
 SCENARIO_PROFILE = os.environ.get("SCENARIO_PROFILE", "client_demo").strip().lower()
@@ -176,7 +180,23 @@ def main() -> None:
     client.on_connect = _on_connect
     client.on_disconnect = _on_disconnect
 
-    logger.info("Connecting to MQTT broker at %s:%s ...", MQTT_HOST, MQTT_PORT)
+    # Set username/password if provided
+    if MQTT_USERNAME and MQTT_PASSWORD:
+        client.username_pw_set(MQTT_USERNAME, MQTT_PASSWORD)
+    
+    # Configure TLS if enabled
+    if MQTT_USE_TLS:
+        client.tls_set(
+            ca_certs=None,
+            certfile=None,
+            keyfile=None,
+            cert_reqs=ssl.CERT_NONE,
+            tls_version=ssl.PROTOCOL_TLS,
+            ciphers=None
+        )
+        client.tls_insecure_set(True)
+
+    logger.info("Connecting to MQTT broker at %s:%s (TLS: %s)...", MQTT_HOST, MQTT_PORT, MQTT_USE_TLS)
     try:
         client.connect(MQTT_HOST, MQTT_PORT, keepalive=60)
     except Exception as exc:
