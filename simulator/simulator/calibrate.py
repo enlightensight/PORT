@@ -1,0 +1,101 @@
+"""
+JNPT Terminal Coordinate Calibration Guide
+
+This script helps extract accurate GPS coordinates from Google Maps
+to align the simulator with the real terminal layout.
+
+PROFESSIONAL APPROACH (used by Camco, CyberLogitec, Navis):
+1. Open Google Maps satellite view
+2. Right-click on key points to extract coordinates
+3. Update database with accurate coordinates
+4. Vehicles will then follow real terminal roads
+"""
+
+import sys
+
+def print_coordinate_guide():
+    print("=" * 80)
+    print("JNPT TERMINAL COORDINATE EXTRACTION GUIDE")
+    print("=" * 80)
+    print()
+    print("🎯 PROBLEM: Current simulator coordinates don't match real terminal layout")
+    print("   Vehicles appear on container stacks instead of on roads")
+    print()
+    print("✅ SOLUTION: Extract accurate GPS coordinates from Google Maps")
+    print()
+    print("=" * 80)
+    print("STEP-BY-STEP INSTRUCTIONS")
+    print("=" * 80)
+    print()
+    print("1️⃣  OPEN GOOGLE MAPS")
+    print("    Go to: https://maps.google.com")
+    print("   🔍 Search for: 'JNPT Mumbai' or 'Jawaharlal Nehru Port Trust'")
+    print("   🛰️  Switch to Satellite view (layers icon → Satellite)")
+    print("   🔎 Zoom in to see container stacks and roads clearly")
+    print()
+    print("2️⃣  EXTRACT BERTH COORDINATES (Left side of terminal)")
+    print("   📌 Right-click on Berth B1 area → 'What's here?'")
+    print("   📋 Copy coordinates (example: 18.9545, 72.9490)")
+    print("   📌 Right-click on Berth B2 area")
+    print("   📋 Copy coordinates")
+    print()
+    print("3️⃣  EXTRACT YARD BLOCK COORDINATES (Center/Right area)")
+    print("   📌 Right-click on roads BETWEEN container stacks")
+    print("   📋 Copy coordinates for each yard block:")
+    print("      - STACK-A1-1")
+    print("      - STACK-A1-2")
+    print("      - STACK-A1-3")
+    print()
+    print("4️⃣  EXTRACT GATE COORDINATES (Terminal entrance)")
+    print("   📌 Right-click on main gate entrance")
+    print("   📋 Copy coordinates (example: 18.9500, 72.9580)")
+    print()
+    print("5️⃣  EXTRACT ROAD NETWORK")
+    print("   📌 Right-click at road intersections")
+    print("   📋 Copy coordinates for main roads:")
+    print("      - Gate to Berth road")
+    print("      - Berth to Yard roads")
+    print("      - Yard internal roads")
+    print()
+    print("=" * 80)
+    print("CURRENT ESTIMATED COORDINATES (Need Verification)")
+    print("=" * 80)
+    print()
+    print("📍 BERTH AREA:")
+    print("   Berth B1: ~18.9545, 72.9490")
+    print("   Berth B2: ~18.9555, 72.9490")
+    print()
+    print("📦 YARD BLOCKS:")
+    print("   STACK-A1-1: ~18.9530, 72.9525")
+    print("   STACK-A1-2: ~18.9535, 72.9540")
+    print("   STACK-A1-3: ~18.9525, 72.9555")
+    print()
+    print("🚪 GATE:")
+    print("   GATE-MAIN: ~18.9500, 72.9580")
+    print()
+    print("=" * 80)
+    print("HOW TO UPDATE COORDINATES")
+    print("=" * 80)
+    print()
+    print("Once you have accurate coordinates from Google Maps:")
+    print()
+    print("METHOD 1: Update database directly")
+    print("   docker compose exec postgres psql -U tracking -d port_tracking")
+    print("   UPDATE zones SET coordinates = '...' WHERE zone_id = 'BERTH-B1';")
+    print()
+    print("METHOD 2: Use admin panel")
+    print("   - Go to: http://localhost:3000/admin")
+    print("   - Update zone coordinates")
+    print("   - Update lane/road coordinates")
+    print()
+    print("METHOD 3: Update simulator code (temporary)")
+    print("   - Edit: simulator/simulator/jnpt_port.py")
+    print("   - Update ZONE_POLYGONS dictionary")
+    print("   - Update build_default_road_network() function")
+    print()
+    print("=" * 80)
+    print()
+
+
+if __name__ == "__main__":
+    print_coordinate_guide()

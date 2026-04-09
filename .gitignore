@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.env
+.env.local
+node_modules/
+dist/
+.vite/
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+pgdata/
+redis_data/
+mosquitto/data/
+mosquitto/log/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,33 @@
+TRUNCATE TABLE vehicles CASCADE;
+
+INSERT INTO vehicles (vehicle_id, vehicle_type, driver_name) VALUES
+('ITV-047', 'ITV', 'Rajesh Kumar'),
+('ITV-023', 'ITV', 'Amit Sharma'),
+('ITV-031', 'ITV', 'Vikram Singh'),
+('ITV-012', 'ITV', 'Suresh Patel'),
+('ITV-058', 'ITV', 'Deepak Yadav'),
+('RTG-01', 'RTG', 'RTG Operator 01'),
+('RTG-02', 'RTG', 'RTG Operator 02'),
+('RTG-03', 'RTG', 'RTG Operator 03'),
+('RTG-04', 'RTG', 'RTG Operator 04'),
+('RTG-05', 'RTG', 'RTG Operator 05'),
+('RTG-06', 'RTG', 'RTG Operator 06'),
+('RTG-07', 'RTG', 'RTG Operator 07'),
+('RTG-08', 'RTG', 'RTG Operator 08'),
+('RTG-09', 'RTG', 'RTG Operator 09'),
+('RTG-10', 'RTG', 'RTG Operator 10'),
+('RTG-11', 'RTG', 'RTG Operator 11'),
+('RTG-12', 'RTG', 'RTG Operator 12'),
+('RTG-13', 'RTG', 'RTG Operator 13'),
+-- Static RTGs
+('RTG-STATIC-01', 'RTG', 'Static Unit 01'),
+('RTG-STATIC-02', 'RTG', 'Static Unit 02'),
+('RTG-STATIC-03', 'RTG', 'Static Unit 03'),
+('RTG-STATIC-04', 'RTG', 'Static Unit 04'),
+('RTG-STATIC-05', 'RTG', 'Static Unit 05'),
+('RTG-STATIC-06', 'RTG', 'Static Unit 06'),
+('RTG-STATIC-07', 'RTG', 'Static Unit 07'),
+('RTG-STATIC-08', 'RTG', 'Static Unit 08'),
+('RTG-STATIC-09', 'RTG', 'Static Unit 09'),
+('RTG-STATIC-10', 'RTG', 'Static Unit 10'),
+('RTG-STATIC-11', 'RTG', 'Static Unit 11');
